@@ -1,0 +1,89 @@
+{% if not fragment %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Console</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tabler.css">
+<link rel="stylesheet" href="console.css">
+<script type="module" src="console.js"></script>
+</head>
+<body data-controller="console" data-action="play->console#solo:capture">
+<header><div><span class="brand">✳</span> Agent Console <span class="connection" data-console-target="connection">Local session</span></div></header>
+<main data-console-target="panel">
+{% endif %}
+<div class="workspace" data-version="{{ version }}">
+<article class="card">
+{% if question %}
+<div class="eyebrow"><span class="status-dot status-dot-animated bg-green me-2"></span>Your input requested</div>
+<h1>{{ question.title }}</h1>
+{% for line in question.notes %}<p>{{ line }}</p>{% endfor %}
+{% for label, url in question.references %}
+<a href="{{ url starts with 'file-' ? question.id ~ '-' ~ url : url }}" target="_blank" rel="noopener noreferrer">{{ label }} ↗</a>
+{% endfor %}
+<form data-id="{{ question.id }}" method="post" data-action="submit->console#submit">
+{% for path, field in question.fields %}
+<fieldset data-field="{{ path }}">
+<legend>{{ field.label }}{% if field.multiple %} <small>Optional</small>{% endif %}</legend>
+{% if field.options %}
+{% set gallery = question.choices[path] is defined and question.choices[path]|filter(m => m.image is defined)|length > 0 %}
+{% set audio = question.choices[path] is defined and question.choices[path]|filter(m => m.audio is defined)|length > 0 %}
+<div class="picker" data-controller="carousel" data-action="change->carousel#measure">
+<div class="controls" data-carousel-target="controls" hidden>
+<span data-carousel-target="position" aria-live="polite"></span>
+<button type="button" aria-label="Previous choices" data-carousel-target="prev" data-action="carousel#previous">←</button>
+<button type="button" aria-label="Next choices" data-carousel-target="next" data-action="carousel#next">→</button>
+</div>
+<div class="options {{ gallery ? 'gallery' }} {{ audio ? 'auditions' }}" data-carousel-target="track" data-action="scroll->carousel#measure">
+{% for key, label in field.options %}
+{% set media = question.choices[path][key] ?? {} %}
+<div class="choice">
+<label><input type="{{ field.multiple ? 'checkbox' : 'radio' }}" name="{{ path }}" value="{{ key }}" {{ field.multiple ? '' : 'required' }} {{ key in question.initial[path] ? 'checked' }}>
+{% if media.image is defined %}<img src="{{ question.id }}-{{ media.image }}" alt="">{% endif %}
+<span>{{ label }}</span></label>
+{% if media.audio is defined %}<audio src="{{ question.id }}-{{ media.audio }}" controls preload="metadata" aria-label="{{ label }}"></audio>{% endif %}
+{% if media.reference is defined %}<a href="{{ media.reference starts with 'file-' ? question.id ~ '-' ~ media.reference : media.reference }}" target="_blank" rel="noopener noreferrer">View reference ↗</a>{% endif %}
+</div>
+{% endfor %}
+</div>
+{% if gallery %}
+<div class="pages" data-carousel-target="pages" role="group" aria-label="Browse previews" hidden>
+{% for key, label in field.options %}
+<button type="button" aria-label="Show {{ label }}" data-action="carousel#jump" data-index="{{ loop.index0 }}">
+{% if question.choices[path][key].image is defined %}<img src="{{ question.id }}-{{ question.choices[path][key].image }}" alt="">{% else %}{{ loop.index }}{% endif %}
+</button>
+{% endfor %}
+</div>
+{% endif %}
+</div>
+{% else %}
+<input class="text" type="text" name="{{ path }}" aria-label="{{ field.label }}" value="{{ question.initial[path] }}" required maxlength="512" pattern=".*\S.*" autocomplete="off">
+{% endif %}
+</fieldset>
+{% endfor %}
+<footer><button type="button" data-action="console#cancel">Cancel</button><button class="send btn btn-success" type="submit">{{ question.caption }} →</button></footer>
+<p role="alert"></p>
+</form>
+{% else %}
+<div class="waiting" role="status">
+<span class="symbol">✳</span>
+<h1>Waiting for the agent to request your input</h1>
+<p>Leave this tab open for the next question. You can also close it and return later.</p>
+{% if history %}{% set latest = history|first %}
+<div class="last"><div class="eyebrow">{{ latest.state == 'answered' ? 'Response sent' : latest.state }}</div><h2>{{ latest.title }}</h2>
+{% for pair in latest.answers %}<p><strong>{{ pair[0] }}</strong> · {{ pair[1] is same as('') ? 'None' : pair[1] }}</p>{% endfor %}</div>
+{% endif %}
+</div>
+{% endif %}
+</article>
+<aside class="list-group list-group-flush"><h2>Decision history</h2>
+{% for entry in history %}
+<section class="list-group-item"><time datetime="{{ entry.time|date('c') }}">{{ entry.time|date('H:i') }}</time><b>{{ entry.state == 'answered' ? 'You' : entry.state|capitalize }}</b>
+<h3>{{ entry.title }}</h3>
+{% for pair in entry.answers %}<p>{{ pair[0] }} · {{ pair[1] is same as('') ? 'None' : pair[1] }}</p>{% endfor %}
+</section>
+{% else %}<p>Your responses will appear here.</p>{% endfor %}
+</aside></div>
+{% if not fragment %}</main></body></html>{% endif %}
