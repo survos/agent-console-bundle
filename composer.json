@@ -14,5 +14,6 @@
     },
     "suggest": {"survos/tabler-bundle": "Required for the web console and its widgets."},
     "require-dev": {"phpunit/phpunit": "^13.0"},
+    "extra": {"ai-mate": {"skills": ["skills"]}},
     "autoload": {"psr-4": {"Survos\\AgentConsoleBundle\\": "src/"}}
 }

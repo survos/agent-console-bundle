@@ -24,4 +24,15 @@ Use a stable, host-provided thread ID. Only one pending question is allowed per 
 
 History lives in plaintext under `var/agent-console/sessions.sqlite`. Keep it outside the document root. Stop all workers before removing the database to clear all history and invalidate links. The console records reviews only. There is no model telemetry or automatic execution.
 
-From this package in mono run `../../vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php tests`.
+## Run the tests
+
+From the root of the [Agent Console repository](https://github.com/survos/agent-console-bundle), run
+
+~~~sh
+composer install
+vendor/bin/phpunit --no-configuration --bootstrap tests/bootstrap.php tests
+~~~
+
+## Agent integration
+
+See the [Mate skill and sample prompt](skills/survos-agent-console/SKILL.md) and the [supported A2UI profile](https://github.com/survos/a2ui#accepted-profile). After updating the package in a Mate project, run `vendor/bin/mate discover` and `vendor/bin/mate skills:validate --strict`. The host supplies the agent tool, media mapping, decision policy and any longer-term record. For a terminal form or a temporary browser prompt, see [TUI Extras](https://github.com/survos/tui-extras-bundle/blob/main/A2UI.md).
